@@ -3,7 +3,7 @@
 module Dor
   module Services
     class Client
-      VERSION = '15.72.0'
+      VERSION = '15.73.0'
     end
   end
 end
