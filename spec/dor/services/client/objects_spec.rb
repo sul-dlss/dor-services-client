@@ -275,6 +275,48 @@ RSpec.describe Dor::Services::Client::Objects do
     end
   end
 
+  describe '#workflow_errors' do
+    subject(:workflow_errors) { client.workflow_errors(object_ids: ['druid:bc123df4567', 'druid:bc987gh6543']) }
+
+    let(:status) { 200 }
+
+    before do
+      stub_request(:post, 'https://dor-services.example.com/v1/objects/workflows/errors')
+        .with(
+          body: { externalIdentifiers: ['druid:bc123df4567', 'druid:bc987gh6543'] }.to_json,
+          headers: { 'Content-Type' => 'application/json' }
+        )
+        .to_return(status: status,
+                   body: { 'druid:bc123df4567' => [
+                             { workflowName: 'accessionWF', process: 'shelve', version: 2,
+                               errorMessage: 'shelving failed', datetime: '2026-11-25T18:04:00Z' },
+                             { workflowName: 'accessionWF', process: 'publish', version: 2,
+                               datetime: '2026-11-25T18:05:00Z' }
+                           ],
+                           'druid:bc987gh6543' => [] }.to_json)
+    end
+
+    context 'when API request succeeds' do
+      it 'returns a hash of workflow errors' do
+        expect(workflow_errors.keys).to eq ['druid:bc123df4567', 'druid:bc987gh6543']
+        expect(workflow_errors['druid:bc987gh6543']).to eq []
+
+        shelve, publish = workflow_errors['druid:bc123df4567']
+        expect(shelve).to have_attributes(workflow_name: 'accessionWF', process: 'shelve', version: 2,
+                                          error_message: 'shelving failed', datetime: '2026-11-25T18:04:00Z')
+        expect(publish).to have_attributes(process: 'publish', error_message: nil)
+      end
+    end
+
+    context 'when API request fails' do
+      let(:status) { 500 }
+
+      it 'raises UnexpectedResponse' do
+        expect { workflow_errors }.to raise_error(Dor::Services::Client::UnexpectedResponse)
+      end
+    end
+  end
+
   describe '#indexable' do
     subject(:request) { client.indexable(druid: druid, cocina: cocina) }
 

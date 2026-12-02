@@ -7,6 +7,13 @@ module Dor
     class Client
       # API calls that are about repository objects
       class Objects < VersionedService
+        # rubocop:disable Naming/MethodName
+        WorkflowError = Struct.new(:workflowName, :process, :version, :errorMessage, :datetime, keyword_init: true) do
+          alias_method :workflow_name, :workflowName
+          alias_method :error_message, :errorMessage
+        end
+        # rubocop:enable Naming/MethodName
+
         # Creates a new object in DOR
         # @param params [Cocina::Models::RequestDRO,Cocina::Models::RequestCollection,Cocina::Models::RequestAdminPolicy]
         # @param [boolean] assign a doi to the object
@@ -76,6 +83,25 @@ module Dor
           raise_exception_based_on_response!(resp) unless resp.success?
 
           JSON.parse(resp.body).transform_values { |status| ObjectVersion::VersionStatus.new(status.symbolize_keys!) }
+        end
+
+        # Retrieves the current workflow errors (Processes in error in the latest version of their workflow)
+        # for a batch of objects
+        # @param [Array<String>] object_ids the druids to get errors for
+        # @return [Hash<String,Array<WorkflowError>>] Map of every requested druid to its errors (empty if none)
+        # @raise [UnexpectedResponse] on an unsuccessful response from the server
+        def workflow_errors(object_ids:) # rubocop:disable Metrics/AbcSize
+          resp = connection.post do |req|
+            req.url "#{objects_path}/workflows/errors"
+            req.headers['Content-Type'] = 'application/json'
+            req.body = { externalIdentifiers: object_ids }.to_json
+          end
+
+          raise_exception_based_on_response!(resp) unless resp.success?
+
+          JSON.parse(resp.body).transform_values do |errors|
+            errors.map { |error| WorkflowError.new(error.symbolize_keys!) }
+          end
         end
 
         # Verify the object can be indexed into Solr
