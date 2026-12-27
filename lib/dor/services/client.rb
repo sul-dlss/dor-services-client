@@ -91,7 +91,7 @@ module Dor
         include Dry.Types()
       end
 
-      # @param object_identifier [String] the pid for the object
+      # @param object_identifier [String] the object identifier including the druid: prefix
       # @raise [ArgumentError] when `object_identifier` is `nil`
       # @return [Dor::Services::Client::Object] an instance of the `Client::Object` class
       def object(object_identifier)
