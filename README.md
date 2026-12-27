@@ -89,8 +89,8 @@ background_jobs_client.show(job_id: 123)
 # List the valid event types
 Dor::Services::Client.event_types.list
 
-# For performing operations on a known, registered object
-object_client = Dor::Services::Client.object(object_identifier)
+# Include the druid: prefix when looking up a registered object.
+object_client = Dor::Services::Client.object('druid:bc123df4567')
 
 # Update an object
 object_client.update(params: dro, user_name: 'dude', description: 'things change sometimes')

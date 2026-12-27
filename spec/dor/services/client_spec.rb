@@ -25,6 +25,20 @@ RSpec.describe Dor::Services::Client do
         expect(described_class.object(object_identifier)).to be_instance_of Dor::Services::Client::Object
       end
 
+      it 'warns about a missing druid: prefix without changing the identifier' do
+        bare_id = 'br066nb5118'
+        expect { described_class.object(bare_id) }.to output(/druid:/).to_stderr
+        expect(described_class.object(bare_id).object_identifier).to eq bare_id
+      end
+
+      it 'accepts a namespaced identifier without warning' do
+        expect { described_class.object('druid:br066nb5118') }.not_to output.to_stderr
+      end
+
+      it 'still rejects non-string identifiers' do
+        expect { described_class.object(123) }.to raise_error(ArgumentError, /identifier string/)
+      end
+
       it 'returns the memoized instance when called again' do
         expect(described_class.object(object_identifier)).to eq described_class.object(object_identifier)
       end

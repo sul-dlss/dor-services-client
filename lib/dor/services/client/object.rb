@@ -11,9 +11,11 @@ module Dor
 
         attr_reader :object_identifier
 
-        # @param object_identifier [String] the pid for the object
+        # @param object_identifier [String] the object identifier including the druid: prefix
         def initialize(connection:, version:, object_identifier:)
           raise ArgumentError, "The `object_identifier` parameter must be an identifier string: #{object_identifier.inspect}" unless object_identifier.is_a?(String)
+
+          warn 'Object lookups may return empty results without the "druid:" prefix.' unless object_identifier.start_with?('druid:')
 
           super(connection: connection, version: version)
           @object_identifier = object_identifier
